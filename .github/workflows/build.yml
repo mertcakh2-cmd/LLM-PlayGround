@@ -39,8 +39,8 @@ jobs:
           java-version: '17'
 
       # Android SDK
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup 
+        uses: android-actions/setup-android@v4
 
       # Install required Android SDK packages
       - name: Install Android SDK packages
