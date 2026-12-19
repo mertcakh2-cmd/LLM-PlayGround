@@ -1,25 +1,35 @@
 
-#!/bin/sh
+#!/usr/bin/env bash
+set -Eeuo pipefail
 
-#
-# Copyright © 2015-2024 the original authors.
-#
-# Licensed under the Apache License, Version 2.0.
-#
+GRADLE_VERSION="8.13"
+GRADLE_HOME="${GRADLE_HOME:-$HOME/.gradle/manual-gradle-$GRADLE_VERSION}"
+GRADLE_BIN="$GRADLE_HOME/gradle-$GRADLE_VERSION/bin/gradle"
+GRADLE_ZIP="$RUNNER_TEMP/gradle-$GRADLE_VERSION-bin.zip"
 
-APP_NAME="Gradle"
-APP_BASE_NAME=${0##*/}
-
-APP_HOME=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || exit 1
-
-CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
-
-if [ ! -f "$CLASSPATH" ]; then
-    echo "ERROR: gradle-wrapper.jar not found."
-    echo "Expected: $CLASSPATH"
+if ! command -v java >/dev/null 2>&1; then
+    echo "ERROR: Java is not installed."
     exit 1
 fi
 
-exec java ${JAVA_OPTS:-} ${GRADLE_OPTS:-} \
-    -classpath "$CLASSPATH" \
-    org.gradle.wrapper.GradleWrapperMain "$@"
+if [ ! -x "$GRADLE_BIN" ]; then
+    echo "Downloading Gradle $GRADLE_VERSION..."
+
+    mkdir -p "$GRADLE_HOME"
+
+    if [ -n "${RUNNER_TEMP:-}" ]; then
+        mkdir -p "$RUNNER_TEMP"
+    else
+        RUNNER_TEMP="${TMPDIR:-/tmp}"
+        GRADLE_ZIP="$RUNNER_TEMP/gradle-$GRADLE_VERSION-bin.zip"
+    fi
+
+    curl -fL --retry 3 \
+        "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
+        -o "$GRADLE_ZIP"
+
+    unzip -q -o "$GRADLE_ZIP" -d "$GRADLE_HOME"
+    rm -f "$GRADLE_ZIP"
+fi
+
+exec "$GRADLE_BIN" "$@"
