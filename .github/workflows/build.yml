@@ -1,53 +1,110 @@
-name: Android APK Build
+
+name: LLM PlayGround Android Build
 
 on:
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
+
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: android-build-${{ github.ref }}
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build Debug APK
+    name: Build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
-      - name: Checkout repository
+      # Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      # Java 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      # Android SDK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+      # Install required Android SDK packages
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
 
-      - name: Make Gradle executable
-        run: chmod +x ./gradlew
+      # Verify Java
+      - name: Check Java
+        run: java -version
 
-      - name: Build Debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+      # Verify Android SDK
+      - name: Check Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          adb version
 
-      - name: Upload APK
+      # Make JAR-free Gradle launcher executable
+      - name: Prepare Grale launcher
+        run: |
+          chmod +x ./gradlew
+          test -f ./gradlew
+          echo "Gradle launcher ready."
+
+      # Build application
+      - name: Gairadlew
+        run: |
+          ./gradlew --no-daemon \
+            --stacktrace \
+            :app:assembleDebug
+
+      # Verify APK exists
+      - name: Verify the Brochaco
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK was not generated."
+            find app/build/outputs -type f || true
+            exit 1
+          fi
+
+          echo "APK generated successfully."
+          ls -lh "$APK"
+
+      # Upload APK
+      - name: Upload da artifacto yewhhh
         uses: actions/upload-artifact@v4
         with:
           name: LLM-PlayGround-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Upload build reports if build fails
+      - name: Upload Build Reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LLM-PlayGround-Build-Reports
+          path: |
+            app/build/reports/
+            app/build/outputs/logs/
+          if-no-files-found: ignore
+          retention-days: 7
