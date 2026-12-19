@@ -1,4 +1,3 @@
-
 package com.mertcakh.llmplayground.ui
 
 import androidx.compose.animation.AnimatedContent
@@ -27,7 +26,6 @@ import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
-import java.text.NumberFormat
 import java.util.Locale
 
 private data class HubModel(
@@ -250,13 +248,13 @@ private fun DiscoverPage(
                 FilterChip(
                     selected = sortByDownloads,
                     onClick = { onSortChange(true) },
-                    label = { Text("Most downloaded") }
+                    label = { Text("Downloads") }
                 )
 
                 FilterChip(
                     selected = !sortByDownloads,
                     onClick = { onSortChange(false) },
-                    label = { Text("Most liked") }
+                    label = { Text("Likes") }
                 )
 
                 Spacer(Modifier.weight(1f))
@@ -695,8 +693,16 @@ private fun fetchModels(search: String): List<HubModel> {
 }
 
 private fun compactNumber(value: Long): String {
-    return NumberFormat.getCompactNumberInstance(
-        Locale.getDefault(),
-        NumberFormat.CompactStyle.SHORT
-    ).format(value)
+    return when {
+        value >= 1_000_000_000L ->
+            String.format(Locale.US, "%.1fB", value / 1_000_000_000.0)
+
+        value >= 1_000_000L ->
+            String.format(Locale.US, "%.1fM", value / 1_000_000.0)
+
+        value >= 1_000L ->
+            String.format(Locale.US, "%.1fK", value / 1_000.0)
+
+        else -> value.toString()
+    }
 }
